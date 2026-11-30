@@ -4,7 +4,6 @@ package com.coder.toolbox.diagnostics
 
 import com.coder.toolbox.session.SessionId
 import com.coder.toolbox.settings.ReadOnlyCoderSettings
-import com.jetbrains.toolbox.api.core.diagnostics.LogLevel
 import com.jetbrains.toolbox.api.core.diagnostics.Logger
 import com.jetbrains.toolbox.api.localization.LocalizableStringFactory
 import com.jetbrains.toolbox.api.ui.ToolboxUi
@@ -14,6 +13,14 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 private const val CLIENT_SESSION_ID_LOG_KEY = "client_session_id"
+
+// Toolbox App enforces the plugin's API requirement, but IDE hosts can load it with
+// an older bundled API. LogLevel, effectiveLevel and isEnabled were introduced together,
+// so checking one is sufficient.
+private val hasLogLevelApi = Logger::class.java.methods.any { it.name == "getEffectiveLevel" }
+
+@PublishedApi
+internal enum class CoderLogLevel { TRACE, DEBUG, INFO, WARN, ERROR }
 
 @PublishedApi
 internal fun withSessionId(sessionId: SessionId?, message: String): String =
@@ -34,24 +41,24 @@ class CoderLogger(
     private val i18n: LocalizableStringFactory,
     settings: ReadOnlyCoderSettings,
 ) : Logger by delegate {
-    private val flightRecorder = FlightRecorder(settings, cs, delegate)
+    private val flightRecorder = if (hasLogLevelApi) FlightRecorder(settings, cs, delegate) else null
 
     override inline fun error(message: String) {
-        record(LogLevel.ERROR, message)
+        record(CoderLogLevel.ERROR, message)
         delegate.error(message)
     }
 
     override inline fun error(noinline message: () -> String) {
-        delegate.error(record(LogLevel.ERROR, null, message))
+        delegate.error(record(CoderLogLevel.ERROR, null, message))
     }
 
     override inline fun error(exception: Throwable, message: String) {
-        record(LogLevel.ERROR, message, exception)
+        record(CoderLogLevel.ERROR, message, exception)
         delegate.error(exception, message)
     }
 
     override inline fun error(exception: Throwable, noinline message: () -> String) {
-        delegate.error(exception, record(LogLevel.ERROR, exception, message))
+        delegate.error(exception, record(CoderLogLevel.ERROR, exception, message))
     }
 
     inline fun error(sessionId: SessionId?, exception: Throwable, message: String) {
@@ -63,21 +70,21 @@ class CoderLogger(
     }
 
     override inline fun warn(message: String) {
-        record(LogLevel.WARN, message)
+        record(CoderLogLevel.WARN, message)
         delegate.warn(message)
     }
 
     override inline fun warn(noinline message: () -> String) {
-        delegate.warn(record(LogLevel.WARN, null, message))
+        delegate.warn(record(CoderLogLevel.WARN, null, message))
     }
 
     override inline fun warn(exception: Throwable, message: String) {
-        record(LogLevel.WARN, message, exception)
+        record(CoderLogLevel.WARN, message, exception)
         delegate.warn(exception, message)
     }
 
     override inline fun warn(exception: Throwable, noinline message: () -> String) {
-        delegate.warn(exception, record(LogLevel.WARN, exception, message))
+        delegate.warn(exception, record(CoderLogLevel.WARN, exception, message))
     }
 
     inline fun warn(sessionId: SessionId?, message: String) {
@@ -93,21 +100,21 @@ class CoderLogger(
     }
 
     override inline fun debug(message: String) {
-        record(LogLevel.DEBUG, message)
+        record(CoderLogLevel.DEBUG, message)
         delegate.debug(message)
     }
 
     override inline fun debug(noinline message: () -> String) {
-        delegate.debug(record(LogLevel.DEBUG, null, message))
+        delegate.debug(record(CoderLogLevel.DEBUG, null, message))
     }
 
     override inline fun debug(exception: Throwable, message: String) {
-        record(LogLevel.DEBUG, message, exception)
+        record(CoderLogLevel.DEBUG, message, exception)
         delegate.debug(exception, message)
     }
 
     override inline fun debug(exception: Throwable, noinline message: () -> String) {
-        delegate.debug(exception, record(LogLevel.DEBUG, exception, message))
+        delegate.debug(exception, record(CoderLogLevel.DEBUG, exception, message))
     }
 
     inline fun debug(sessionId: SessionId?, message: String) {
@@ -119,21 +126,21 @@ class CoderLogger(
     }
 
     override inline fun info(message: String) {
-        record(LogLevel.INFO, message)
+        record(CoderLogLevel.INFO, message)
         delegate.info(message)
     }
 
     override inline fun info(noinline message: () -> String) {
-        delegate.info(record(LogLevel.INFO, null, message))
+        delegate.info(record(CoderLogLevel.INFO, null, message))
     }
 
     override inline fun info(exception: Throwable, message: String) {
-        record(LogLevel.INFO, message, exception)
+        record(CoderLogLevel.INFO, message, exception)
         delegate.info(exception, message)
     }
 
     override inline fun info(exception: Throwable, noinline message: () -> String) {
-        delegate.info(exception, record(LogLevel.INFO, exception, message))
+        delegate.info(exception, record(CoderLogLevel.INFO, exception, message))
     }
 
     inline fun info(sessionId: SessionId?, message: String) {
@@ -145,25 +152,25 @@ class CoderLogger(
     }
 
     override inline fun trace(message: String) {
-        record(LogLevel.TRACE, message)
+        record(CoderLogLevel.TRACE, message)
         delegate.trace(message)
     }
 
     override inline fun trace(noinline message: () -> String) {
-        delegate.trace(record(LogLevel.TRACE, null, message))
+        delegate.trace(record(CoderLogLevel.TRACE, null, message))
     }
 
     @Deprecated("Do not trace with exceptions", level = DeprecationLevel.ERROR)
     @Suppress("DEPRECATION_ERROR")
     override inline fun trace(exception: Throwable, message: String) {
-        record(LogLevel.TRACE, message, exception)
+        record(CoderLogLevel.TRACE, message, exception)
         delegate.trace(exception, message)
     }
 
     @Deprecated("Do not trace with exceptions", level = DeprecationLevel.ERROR)
     @Suppress("DEPRECATION_ERROR")
     override inline fun trace(exception: Throwable, noinline message: () -> String) {
-        delegate.trace(exception, record(LogLevel.TRACE, exception, message))
+        delegate.trace(exception, record(CoderLogLevel.TRACE, exception, message))
     }
 
     inline fun logAndShowError(title: String, error: String) {
@@ -227,17 +234,17 @@ class CoderLogger(
     }
 
     @PublishedApi
-    internal fun record(level: LogLevel, message: String, exception: Throwable? = null) {
-        flightRecorder.record(level, message, exception)
+    internal fun record(level: CoderLogLevel, message: String, exception: Throwable? = null) {
+        flightRecorder?.record(level, message, exception)
     }
 
     @PublishedApi
-    internal fun record(level: LogLevel, exception: Throwable?, message: () -> String): () -> String =
-        flightRecorder.record(level, exception, message)
+    internal fun record(level: CoderLogLevel, exception: Throwable?, message: () -> String): () -> String =
+        flightRecorder?.record(level, exception, message) ?: message
 
     /** Replays and removes buffered logs, oldest first, with an optional session prefix on the header and footer. */
     fun flush(reason: String, sessionId: SessionId? = null) {
-        flightRecorder.flush(reason, sessionId)
+        flightRecorder?.flush(reason, sessionId)
     }
 
     /**

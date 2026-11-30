@@ -12,6 +12,7 @@ It follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Fixed
 
 - Split query fields before decoding so encoded separators remain part of their values, and decode each field only once. Repeated parameters use the first value.
+- Blank Coder setup page in JetBrains IDEs that bundle an older Toolbox API.
 
 ## [0.9.6] - 2026-11-19
 
