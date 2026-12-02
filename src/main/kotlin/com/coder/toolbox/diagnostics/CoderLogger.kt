@@ -14,6 +14,9 @@ import kotlinx.coroutines.launch
 
 private const val CLIENT_SESSION_ID_LOG_KEY = "client_session_id"
 
+// TODO: Remove this workaround once a JetBrains IDE 2026.3 patch bundles Toolbox API 1.15.88839.
+// Raise since-build in META-INF/plugin.xml to that build, then remove hasLogLevelApi, CoderLogLevel
+// and its FlightRecorder mapping, and restore unconditional FlightRecorder initialization.
 // Toolbox App enforces the plugin's API requirement, but IDE hosts can load it with
 // an older bundled API. LogLevel, effectiveLevel and isEnabled were introduced together,
 // so checking one is sufficient.
