@@ -16,6 +16,7 @@ plugins {
 repositories {
     mavenCentral()
     maven("https://packages.jetbrains.team/maven/p/tbx/toolbox-api")
+    intellijPlatform { defaultRepositories() }
 }
 
 kotlin {
@@ -34,6 +35,10 @@ jvmWrapper {
 }
 
 dependencies {
+    intellijPlatform {
+        clion("2026.3")
+    }
+
     compileOnly(libs.bundles.toolbox.plugin.api)
     compileOnly(libs.bundles.serialization)
     compileOnly(libs.coroutines.core)
