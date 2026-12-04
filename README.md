@@ -48,6 +48,26 @@ Alternatively, you can install it using the _Gradle_ tasks included in the proje
 
 Make sure Toolbox is closed before running the command.
 
+## Development
+
+### Run the plugin in an IDE
+
+```shell
+./gradlew runIde
+```
+
+Gradle builds Coder, downloads CLion 2026.3 on the first run, and starts it in a sandbox with the
+same JARs as `packageIdeaPlugin`. On the Welcome screen, select **Remote Connections → Coder**.
+
+To change the IDE, replace `clion("2026.3")` in [the root build](build.gradle.kts)
+with `intellijIdea("2026.3")` or `local("/Applications/CLion.app")`. Coder requires build 263
+(2026.3) or later with remote development support. In IntelliJ IDEA, activate Ultimate under
+**Help → Manage Subscriptions** if **Remote Connections** is missing.
+
+Close the sandbox IDE and rerun the command after changing Coder. To wait for a debugger on port
+5005, run `./gradlew runIde --debug-jvm`. The runner keeps the sandbox under
+`.intellijPlatform/sandbox/ide-runner/` between runs.
+
 ## Connect to a Coder Workspace via JetBrains Toolbox URI
 
 You can use specially crafted JetBrains Gateway URIs to automatically:

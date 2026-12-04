@@ -5,6 +5,7 @@ jvm/
 
 # IntelliJ IDEA
 .idea
+.intellijPlatform/
 
 # hidden macOS metadata files
 .DS_Store
