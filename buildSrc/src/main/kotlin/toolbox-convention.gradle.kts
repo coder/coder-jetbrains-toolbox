@@ -1,9 +1,9 @@
+import org.jetbrains.intellij.platform.gradle.extensions.IntelliJPlatformExtension
 import org.jetbrains.intellij.platform.gradle.tasks.RunIdeTask
 import org.jetbrains.intellij.platform.gradle.tasks.aware.PluginAware
 
-plugins {
-    id("org.jetbrains.intellij.platform.base")
-}
+// Applying the launcher here keeps Gradle from generating its full Kotlin DSL in buildSrc.
+pluginManager.apply("org.jetbrains.intellij.platform.base")
 
 val toolbox = extensions.create<ToolboxExtension>("toolbox")
 
@@ -98,15 +98,15 @@ val packageIdeaPlugin by tasks.registering(Zip::class) {
 }
 
 // Coder compiles against the Toolbox API. Only the launcher needs the IDE.
-listOf(configurations.compileOnly, configurations.testCompileOnly).forEach { scope ->
-    scope.configure {
+listOf("compileOnly", "testCompileOnly").forEach { scope ->
+    configurations.named(scope) {
         setExtendsFrom(extendsFrom.filterNot { it.name.startsWith("intellijPlatform") })
     }
 }
 
 // The 2.20.1 base plugin expects this configuration when Gradle lists its diagnostic tasks.
 configurations.resolvable("intellijPlatformComposedJar") {
-    extendsFrom(configurations.implementation.get(), configurations.runtimeOnly.get())
+    extendsFrom(configurations["implementation"], configurations["runtimeOnly"])
 }
 
 val pluginDescriptor = tasks.named<ProcessResources>("processResources").map {
@@ -116,7 +116,7 @@ tasks.configureEach {
     if (this is PluginAware) pluginXml.fileProvider(pluginDescriptor)
 }
 
-val platform = intellijPlatform
+val platform = extensions.getByType<IntelliJPlatformExtension>()
 val ideSandbox = platform.sandboxContainer.dir(providers.provider {
     val ide = platform.productInfo
     "ide-runner/${ide.productCode}-${ide.version}"
