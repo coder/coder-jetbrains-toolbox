@@ -10,7 +10,6 @@ on:
   pull_request:
 
 jobs:
-  # Run plugin tests on every supported platform.
   test:
     strategy:
       matrix:
@@ -39,6 +38,9 @@ jobs:
         with:
           name: tests-result
           path: ${{ github.workspace }}/build/reports/tests
+    permissions:
+      contents: read
+    uses: ./.github/workflows/test.yml
 
   build:
     name: Build
@@ -83,4 +85,3 @@ jobs:
         with:
           name: zip-artifacts
           path: ./build/distributions/*.zip
-
