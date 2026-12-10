@@ -72,8 +72,6 @@ Use `-PideBuild` to select a specific IDE version or build.
 For Rider (`RD`), Gradle selects the latest released Maven archive when you omit `ideBuild`.
 To use a local installation, set the platform dependency to `local("/Applications/CLion.app")`
 in the root build. Coder requires build 263 (2026.3) or later with remote development support.
-In IntelliJ IDEA, activate Ultimate under
-**Help → Manage Subscriptions** if **Remote Connections** is missing.
 
 Close the sandbox IDE and rerun the command after changing Coder. To wait for a debugger on port
 5005, run `./gradlew runIde --debug-jvm`. The runner keeps the sandbox under
