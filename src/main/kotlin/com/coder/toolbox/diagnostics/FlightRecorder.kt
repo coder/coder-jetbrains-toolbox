@@ -43,27 +43,17 @@ internal class FlightRecorder(
 
     private val capacity: Int get() = synchronized(lock) { entries.size }
 
-    fun record(recordedLevel: CoderLogLevel, message: String, exception: Throwable? = null) {
-        val level = recordedLevel.toLogLevel()
+    fun record(level: LogLevel, message: String, exception: Throwable? = null) {
         if (capacity == 0 || logger.effectiveLevel.value == LogLevel.OFF || logger.isEnabled(level)) return
         recordEntry(level, message, exception)
     }
 
-    fun record(recordedLevel: CoderLogLevel, exception: Throwable?, message: () -> String): () -> String {
-        val level = recordedLevel.toLogLevel()
+    fun record(level: LogLevel, exception: Throwable?, message: () -> String): () -> String {
         if (capacity == 0 || logger.effectiveLevel.value == LogLevel.OFF || logger.isEnabled(level)) return message
         val resolved = message()
         recordEntry(level, resolved, exception)
         // Toolbox may evaluate this later if its level changes. Never evaluate the original supplier twice.
         return { resolved }
-    }
-
-    private fun CoderLogLevel.toLogLevel(): LogLevel = when (this) {
-        CoderLogLevel.TRACE -> LogLevel.TRACE
-        CoderLogLevel.DEBUG -> LogLevel.DEBUG
-        CoderLogLevel.INFO -> LogLevel.INFO
-        CoderLogLevel.WARN -> LogLevel.WARN
-        CoderLogLevel.ERROR -> LogLevel.ERROR
     }
 
     fun flush(reason: String, sessionId: SessionId? = null) {
