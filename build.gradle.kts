@@ -16,6 +16,7 @@ plugins {
 repositories {
     mavenCentral()
     maven("https://packages.jetbrains.team/maven/p/tbx/toolbox-api")
+    intellijPlatform { defaultRepositories() }
 }
 
 kotlin {
@@ -34,6 +35,18 @@ jvmWrapper {
 }
 
 dependencies {
+    intellijPlatform {
+        val ideType = providers.gradleProperty("ideType").orNull
+        val ideBuild = providers.gradleProperty("ideBuild")
+        if (ideType == null) {
+            clion(ideBuild.orElse("2026.3"))
+        } else {
+            // Rider uses a Maven archive. The other IDEs use the plugin's installer selector.
+            val latestBuild = if (ideType == "RD") "latest.release" else "latest"
+            create(ideType, ideBuild.orElse(latestBuild))
+        }
+    }
+
     compileOnly(libs.bundles.toolbox.plugin.api)
     compileOnly(libs.bundles.serialization)
     compileOnly(libs.coroutines.core)

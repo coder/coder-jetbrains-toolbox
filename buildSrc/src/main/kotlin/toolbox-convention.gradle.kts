@@ -1,3 +1,10 @@
+import org.jetbrains.intellij.platform.gradle.extensions.IntelliJPlatformExtension
+import org.jetbrains.intellij.platform.gradle.tasks.RunIdeTask
+import org.jetbrains.intellij.platform.gradle.tasks.aware.PluginAware
+
+// Applying the launcher here keeps Gradle from generating its full Kotlin DSL in buildSrc.
+pluginManager.apply("org.jetbrains.intellij.platform.base")
+
 val toolbox = extensions.create<ToolboxExtension>("toolbox")
 
 val generateExtensionJson by tasks.registering(GenerateExtensionJsonTask::class) {
@@ -79,14 +86,61 @@ val publishPlugin by tasks.registering(PublishToolboxPluginTask::class) {
     pluginFile.set(packagePlugin.flatMap { it.archiveFile })
 }
 
+val ideaPluginFiles = files(tasks.named<Jar>("jar"), filteredDependencies)
+val pluginId = project.group.toString()
+
 val packageIdeaPlugin by tasks.registering(Zip::class) {
-    dependsOn(tasks.named<Jar>("jar"), generatedDependenciesJson)
+    dependsOn(generatedDependenciesJson)
     archiveBaseName.set("coder-idea")
-    val pluginDir = project.group.toString()
-    from(tasks.named<Jar>("jar")) {
-        into("$pluginDir/lib")
+    from(ideaPluginFiles) {
+        into("$pluginId/lib")
     }
-    from(filteredDependencies) {
-        into("$pluginDir/lib")
+}
+
+// Coder compiles against the Toolbox API. Only the launcher needs the IDE.
+listOf("compileOnly", "testCompileOnly").forEach { scope ->
+    configurations.named(scope) {
+        setExtendsFrom(extendsFrom.filterNot { it.name.startsWith("intellijPlatform") })
     }
+}
+
+// The 2.20.1 base plugin expects this configuration when Gradle lists its diagnostic tasks.
+configurations.resolvable("intellijPlatformComposedJar") {
+    extendsFrom(configurations["implementation"], configurations["runtimeOnly"])
+}
+
+val pluginDescriptor = tasks.named<ProcessResources>("processResources").map {
+    it.destinationDir.resolve("META-INF/plugin.xml")
+}
+tasks.configureEach {
+    if (this is PluginAware) pluginXml.fileProvider(pluginDescriptor)
+}
+
+val platform = extensions.getByType<IntelliJPlatformExtension>()
+val ideSandbox = platform.sandboxContainer.dir(providers.provider {
+    val ide = platform.productInfo
+    "ide-runner/${ide.productCode}-${ide.version}"
+})
+
+val prepareIdeSandbox = tasks.register<Sync>("prepareIdeSandbox") {
+    from(ideaPluginFiles)
+    into(ideSandbox.map { it.dir("plugins_runIde/$pluginId/lib") })
+}
+
+tasks.register<RunIdeTask>("runIde") {
+    dependsOn(prepareIdeSandbox)
+    splitMode.set(false)
+    sandboxDirectory.set(ideSandbox)
+    sandboxLogDirectory.set(sandboxDirectory.dir("log_runIde"))
+    doFirst {
+        val sandbox = sandboxDirectory.get()
+        listOf("config", "system", "plugins", "log").forEach { name ->
+            systemProperty("idea.$name.path", sandbox.dir("${name}_runIde").asFile.absolutePath)
+        }
+    }
+    systemProperty("idea.plugin.in.sandbox.mode", "true")
+    systemProperty("jetbrainsd.new.connection.flow.enabled", "true")
+    systemProperty("jetbrainsd.toolbox.plugins.enabled", "true")
+    systemProperty("idea.force.disable.non.modal.welcome.screen", "true")
+    args("dontReopenProjects")
 }
