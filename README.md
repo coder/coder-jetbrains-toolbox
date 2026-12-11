@@ -56,7 +56,7 @@ Make sure Toolbox is closed before running the command.
 ./gradlew runIde
 ```
 
-Gradle builds Coder, downloads CLion 2026.3 on the first run, and starts it in a sandbox with the
+Gradle builds Coder, downloads CLion 2026.3.1 on the first run, and starts it in a sandbox with the
 same JARs as `packageIdeaPlugin`. On the Welcome screen, select **Remote Connections → Coder**.
 
 Use `-PideType` to select a [JetBrains product code](https://plugins.jetbrains.com/docs/intellij/tools-intellij-platform-gradle-plugin-types.html#IntelliJPlatformType).
@@ -64,14 +64,13 @@ Use `-PideBuild` to select a specific IDE version or build.
 
 | Command | IDE launched |
 | --- | --- |
-| `./gradlew runIde` | Default from [the root build](build.gradle.kts), currently CLion 2026.3 |
+| `./gradlew runIde` | Default from [the root build](build.gradle.kts), currently CLion 2026.3.1 |
 | `./gradlew runIde -PideType=IU` | Latest IntelliJ IDEA installer, which can be an early access build |
-| `./gradlew runIde -PideBuild=2026.3.1` | CLion 2026.3.1 |
-| `./gradlew runIde -PideType=IU -PideBuild=263.7307.200` | IntelliJ IDEA 2026.3, build 263.7307.200 |
+| `./gradlew runIde -PideType=IU -PideBuild=263.8311.190` | IntelliJ IDEA 2026.3.1, build 263.8311.190 |
 
 For Rider (`RD`), Gradle selects the latest released Maven archive when you omit `ideBuild`.
 To use a local installation, set the platform dependency to `local("/Applications/CLion.app")`
-in the root build. Coder requires build 263 (2026.3) or later with remote development support.
+in the root build. Coder requires build 263.8311 (2026.3.1) or later with remote development support.
 
 Close the sandbox IDE and rerun the command after changing Coder. To wait for a debugger on port
 5005, run `./gradlew runIde --debug-jvm`. The runner keeps the sandbox under

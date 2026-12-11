@@ -39,7 +39,7 @@ dependencies {
         val ideType = providers.gradleProperty("ideType").orNull
         val ideBuild = providers.gradleProperty("ideBuild")
         if (ideType == null) {
-            clion(ideBuild.orElse("2026.3"))
+            clion(ideBuild.orElse("2026.3.1"))
         } else {
             // Rider uses a Maven archive. The other IDEs use the plugin's installer selector.
             val latestBuild = if (ideType == "RD") "latest.release" else "latest"
