@@ -16,7 +16,7 @@ plugin-structure = "3.335"
 mockk = "1.14.13"
 detekt = "1.23.8"
 bouncycastle = "1.87"
-jackson = "2.23.0"
+jackson = "2.23.1"
 zip4j = "2.11.6"
 intellij-platform-gradle-plugin = "2.20.1"
 
