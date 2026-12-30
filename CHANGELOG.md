@@ -11,6 +11,7 @@ It follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- OAuth sign-in failing with a 404 after browser authorization because the plugin did not request permission to read the signed-in user.
 - Split query fields before decoding so encoded separators remain part of their values, and decode each field only once. Repeated parameters use the first value.
 
 ## [0.9.6] - 2026-11-19
